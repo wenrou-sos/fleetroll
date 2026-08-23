@@ -2,7 +2,7 @@
 
 FleetRoll is a self-contained control plane for staged IoT configuration rollout. It registers edge devices, publishes immutable JSON configuration revisions, snapshots rollout targets by labels, advances waves against health policy, detects drift, coordinates rollback, and preserves an audit trail.
 
-The repository is a correct `standard`-tier baseline intended for later Go bug-evaluation preparation. It contains no injected evaluation defect or future acceptance test.
+The repository is a correct `standard`-tier baseline for controlled reliability evaluation. It contains the complete operational product and its ordinary regression coverage.
 
 ## Requirements
 
@@ -137,4 +137,3 @@ docker run --rm -p 8080:8080 -v fleetroll-data:/app/data fleetroll:local
 ```
 
 The Dockerfile uses portable Alpine images and builds the pure-Go binary for the target architecture selected by Docker. No local binary or architecture-specific artifact is copied into the image.
-
