@@ -200,7 +200,7 @@ SELECT d.id, d.name, a.rollout_id,
 FROM rollout_assignments a
 JOIN devices d ON d.id = a.device_id
 JOIN rollouts r ON r.id = a.rollout_id
-WHERE a.state IN ('pending', 'rollback')
+WHERE a.state IN ('pending', 'applied', 'rollback')
 ORDER BY a.assigned_at, d.id`)
 	if err != nil {
 		return nil, domain.Internal("query drift", err)
