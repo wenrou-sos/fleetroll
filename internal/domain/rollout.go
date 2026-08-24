@@ -248,24 +248,42 @@ func PartitionDevices(rolloutID, targetRevision string, devices []Device, percen
 	assignments := make([]Assignment, 0, len(sorted))
 	offset := 0
 	cumulativePercentage := 0
-	for _, percentage := range percentages {
+	totalDevices := len(sorted)
+	for entryIndex, percentage := range percentages {
 		cumulativePercentage += percentage
-		end := int(math.Round(float64(len(sorted)) * float64(cumulativePercentage) / 100))
-		if end > len(sorted) {
-			end = len(sorted)
+		end := int(math.Round(float64(totalDevices) * float64(cumulativePercentage) / 100))
+		if end > totalDevices {
+			end = totalDevices
+		}
+		if end < offset {
+			end = offset
 		}
 		count := end - offset
+		if count == 0 {
+			// A wave plan entry can round down to zero devices on small fleets
+			// (for example two devices with [10, 90] rounds 10% of two to zero).
+			// Dropping it silently collapses the canary stage so both devices
+			// receive configuration at once and staged risk isolation is lost.
+			// When enough devices remain to give every remaining plan entry at
+			// least one device, keep this entry non-empty instead of skipping.
+			remainingDevices := totalDevices - offset
+			remainingEntries := len(percentages) - entryIndex
+			if remainingEntries <= remainingDevices {
+				count = 1
+				end = offset + count
+			}
+		}
 		if count == 0 {
 			continue
 		}
 		index := len(waves)
-		effectivePercentage := int(math.Round(float64(count) * 100 / float64(len(sorted))))
+		effectivePercentage := int(math.Round(float64(count) * 100 / float64(totalDevices)))
 		if index > 0 {
 			used := 0
 			for _, existing := range waves {
 				used += existing.Percentage
 			}
-			if end == len(sorted) {
+			if end == totalDevices {
 				effectivePercentage = 100 - used
 			}
 		}
