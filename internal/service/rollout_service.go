@@ -196,9 +196,9 @@ func (s *RolloutService) Rollback(ctx context.Context, id, actor string) (domain
 			assignment.ReportedTarget = false
 			assignment.ObservedHealth = domain.HealthUnknown
 			if assignment.PreviousRevision != "" {
-				assignment.State = domain.AssignmentSkipped
-			} else {
 				assignment.State = domain.AssignmentRollback
+			} else {
+				assignment.State = domain.AssignmentSkipped
 			}
 			if err := repo.UpdateAssignment(ctx, assignment); err != nil {
 				return err
