@@ -1,0 +1,17 @@
+.env
+data/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.exe
+*.test
+*.out
+*.coverprofile
+coverage/
+dist/
+node_modules/
+.idea/
+.vscode/
+.DS_Store
+
