@@ -51,20 +51,17 @@ func (s *ConfigurationService) Create(ctx context.Context, input CreateConfigura
 		if err := repo.CreateConfiguration(ctx, created); err != nil {
 			return err
 		}
-		return nil
+		event, err := domain.NewAuditEvent("configuration", created.ID, "draft_created", input.Actor, map[string]any{
+			"channel":  created.Channel,
+			"revision": created.Revision,
+			"digest":   created.Digest,
+		}, now)
+		if err != nil {
+			return err
+		}
+		return repo.AppendAudit(ctx, event)
 	})
 	if err != nil {
-		return domain.Configuration{}, err
-	}
-	event, err := domain.NewAuditEvent("configuration", created.ID, "draft_created", input.Actor, map[string]any{
-		"channel":  created.Channel,
-		"revision": created.Revision,
-		"digest":   created.Digest,
-	}, now)
-	if err != nil {
-		return domain.Configuration{}, err
-	}
-	if err := s.repo.AppendAudit(ctx, event); err != nil {
 		return domain.Configuration{}, err
 	}
 	return created, nil

@@ -48,19 +48,19 @@ func (s *DeviceService) Register(ctx context.Context, input RegisterDeviceInput)
 	if err != nil {
 		return domain.Device{}, err
 	}
-	event, err := domain.NewAuditEvent("device", device.ID, "registered", input.Actor, map[string]any{
-		"name":   device.Name,
-		"labels": device.Labels,
-	}, now)
-	if err != nil {
-		return domain.Device{}, err
-	}
 	if err := s.tx.WithinTx(ctx, func(repo store.Repository) error {
-		return repo.CreateDevice(ctx, device)
+		if err := repo.CreateDevice(ctx, device); err != nil {
+			return err
+		}
+		event, err := domain.NewAuditEvent("device", device.ID, "registered", input.Actor, map[string]any{
+			"name":   device.Name,
+			"labels": device.Labels,
+		}, now)
+		if err != nil {
+			return err
+		}
+		return repo.AppendAudit(ctx, event)
 	}); err != nil {
-		return domain.Device{}, err
-	}
-	if err := s.repo.AppendAudit(ctx, event); err != nil {
 		return domain.Device{}, err
 	}
 	return device, nil
