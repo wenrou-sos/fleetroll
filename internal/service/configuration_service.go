@@ -68,18 +68,20 @@ func (s *ConfigurationService) Create(ctx context.Context, input CreateConfigura
 }
 
 func (s *ConfigurationService) Update(ctx context.Context, id string, input UpdateConfigurationInput) (domain.Configuration, error) {
+	if err := ctx.Err(); err != nil {
+		return domain.Configuration{}, err
+	}
 	var updated domain.Configuration
 	now := s.clock.Now()
-	operationCtx := context.WithoutCancel(ctx)
-	err := s.tx.WithinTx(operationCtx, func(repo store.Repository) error {
-		cfg, err := repo.GetConfiguration(operationCtx, strings.TrimSpace(id))
+	err := s.tx.WithinTx(ctx, func(repo store.Repository) error {
+		cfg, err := repo.GetConfiguration(ctx, strings.TrimSpace(id))
 		if err != nil {
 			return err
 		}
 		if err := cfg.Replace(input.Description, input.Document, s.maxBytes, now); err != nil {
 			return err
 		}
-		if err := repo.UpdateConfiguration(operationCtx, cfg); err != nil {
+		if err := repo.UpdateConfiguration(ctx, cfg); err != nil {
 			return err
 		}
 		event, err := domain.NewAuditEvent("configuration", cfg.ID, "draft_updated", input.Actor, map[string]any{
@@ -88,7 +90,7 @@ func (s *ConfigurationService) Update(ctx context.Context, id string, input Upda
 		if err != nil {
 			return err
 		}
-		if err := repo.AppendAudit(operationCtx, event); err != nil {
+		if err := repo.AppendAudit(ctx, event); err != nil {
 			return err
 		}
 		updated = cfg

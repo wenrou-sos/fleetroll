@@ -67,11 +67,13 @@ func (s *DeviceService) Register(ctx context.Context, input RegisterDeviceInput)
 }
 
 func (s *DeviceService) Report(ctx context.Context, id string, input ReportDeviceInput) (ReportResult, error) {
+	if err := ctx.Err(); err != nil {
+		return ReportResult{}, err
+	}
 	var result ReportResult
 	now := s.clock.Now()
-	operationCtx := context.WithoutCancel(ctx)
-	err := s.tx.WithinTx(operationCtx, func(repo store.Repository) error {
-		device, err := repo.GetDevice(operationCtx, strings.TrimSpace(id))
+	err := s.tx.WithinTx(ctx, func(repo store.Repository) error {
+		device, err := repo.GetDevice(ctx, strings.TrimSpace(id))
 		if err != nil {
 			return err
 		}
@@ -89,10 +91,10 @@ func (s *DeviceService) Report(ctx context.Context, id string, input ReportDevic
 		if !applied {
 			return nil
 		}
-		if err := repo.UpdateDevice(operationCtx, device); err != nil {
+		if err := repo.UpdateDevice(ctx, device); err != nil {
 			return err
 		}
-		if err := repo.SynchronizeAssignmentsForDevice(operationCtx, device, now); err != nil {
+		if err := repo.SynchronizeAssignmentsForDevice(ctx, device, now); err != nil {
 			return err
 		}
 		event, err := domain.NewAuditEvent("device", device.ID, "reported", input.Actor, map[string]any{
@@ -103,7 +105,7 @@ func (s *DeviceService) Report(ctx context.Context, id string, input ReportDevic
 		if err != nil {
 			return err
 		}
-		return repo.AppendAudit(operationCtx, event)
+		return repo.AppendAudit(ctx, event)
 	})
 	if err != nil {
 		return ReportResult{}, err
