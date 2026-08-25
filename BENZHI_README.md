@@ -1,3 +1,5 @@
+基于 Go 实现的物联网配置发布 Web 项目，一款控制平面服务，完成边缘设备注册、配置版本发布、分批部署、回滚与漂移审计。
+
 # FleetRoll Evaluation Environment
 
 FleetRoll is a Go and dependency-free frontend control plane for staged IoT configuration rollouts. The evaluation image retains the Go and Node.js toolchains so code can be edited, compiled, and tested inside the container.
