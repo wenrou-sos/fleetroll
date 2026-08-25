@@ -140,7 +140,7 @@ func (m middleware) idempotency(next http.Handler) http.Handler {
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		sum := sha256.Sum256(body)
 		hash := hex.EncodeToString(sum[:])
-		scope := r.Method
+		scope := r.Method + " " + r.URL.Path
 		record, findErr := m.repo.GetIdempotency(r.Context(), scope, key)
 		if findErr == nil {
 			if record.RequestHash != hash {

@@ -23,7 +23,7 @@ func (s *Store) GetIdempotency(ctx context.Context, scope, key string) (Idempote
 	var createdAt, expiresAt string
 	err := s.db.QueryRowContext(ctx, `
 SELECT scope, key, request_hash, status_code, response_body, created_at, expires_at
-FROM idempotency_records WHERE key = ?`, key).Scan(
+FROM idempotency_records WHERE scope = ? AND key = ?`, scope, key).Scan(
 		&record.Scope, &record.Key, &record.RequestHash, &record.StatusCode,
 		&record.ResponseBody, &createdAt, &expiresAt,
 	)
