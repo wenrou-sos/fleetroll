@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>FleetRoll</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-block">
+      <span class="brand-mark" aria-hidden="true">FR</span>
+      <div>
+        <h1>FleetRoll</h1>
+        <p>Configuration rollout control</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <span id="connection-dot" class="status-dot pending" aria-hidden="true"></span>
+      <span id="connection-label">Connecting</span>
+      <button id="refresh-button" class="icon-button" type="button" title="Refresh data" aria-label="Refresh data">&#8635;</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Workspace views">
+    <button class="tab active" type="button" data-view="overview">Overview</button>
+    <button class="tab" type="button" data-view="devices">Devices</button>
+    <button class="tab" type="button" data-view="configs">Configurations</button>
+    <button class="tab" type="button" data-view="rollouts">Rollouts</button>
+    <button class="tab" type="button" data-view="drift">Drift &amp; audit</button>
+  </nav>
+
+  <main>
+    <section id="view-overview" class="view active" aria-labelledby="overview-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Control plane</p>
+          <h2 id="overview-title">Fleet posture</h2>
+        </div>
+        <button class="primary-button" type="button" data-open-dialog="rollout-dialog">New rollout</button>
+      </div>
+      <div class="metrics" aria-label="Fleet summary">
+        <article class="metric"><span>Active devices</span><strong id="metric-devices">0</strong><small id="metric-online">0 reporting</small></article>
+        <article class="metric"><span>Running rollouts</span><strong id="metric-rollouts">0</strong><small id="metric-paused">0 paused</small></article>
+        <article class="metric warning"><span>Configuration drift</span><strong id="metric-drift">0</strong><small>outside grace period</small></article>
+        <article class="metric"><span>Published revisions</span><strong id="metric-configs">0</strong><small id="metric-drafts">0 drafts</small></article>
+      </div>
+      <div class="split-layout">
+        <section class="data-section">
+          <div class="table-heading"><h3>Active rollouts</h3><button class="text-button" type="button" data-show-view="rollouts">View all</button></div>
+          <div class="table-scroll"><table><thead><tr><th>Name</th><th>State</th><th>Wave</th><th>Updated</th></tr></thead><tbody id="overview-rollouts"></tbody></table></div>
+        </section>
+        <section class="activity-section">
+          <div class="table-heading"><h3>Recent activity</h3><button class="text-button" type="button" data-show-view="drift">Audit log</button></div>
+          <ol id="overview-audit" class="activity-list"></ol>
+        </section>
+      </div>
+    </section>
+
+    <section id="view-devices" class="view" aria-labelledby="devices-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Managed edge</p><h2 id="devices-title">Devices</h2></div>
+        <button class="primary-button" type="button" data-open-dialog="device-dialog">Register device</button>
+      </div>
+      <div class="toolbar"><label>Filter <select id="device-status-filter"><option value="">All statuses</option><option value="active">Active</option><option value="retired">Retired</option></select></label><span id="device-count" class="result-count">0 devices</span></div>
+      <section class="data-section full-width">
+        <div class="table-scroll"><table><thead><tr><th>Device</th><th>Labels</th><th>Reported revision</th><th>Health</th><th>Last seen</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="devices-table"></tbody></table></div>
+      </section>
+    </section>
+
+    <section id="view-configs" class="view" aria-labelledby="configs-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Immutable revisions</p><h2 id="configs-title">Configurations</h2></div>
+        <button class="primary-button" type="button" data-open-dialog="config-dialog">Create draft</button>
+      </div>
+      <div class="toolbar"><label>State <select id="config-state-filter"><option value="">All states</option><option value="published">Published</option><option value="draft">Draft</option></select></label><span id="config-count" class="result-count">0 revisions</span></div>
+      <section class="data-section full-width">
+        <div class="table-scroll"><table><thead><tr><th>Channel / revision</th><th>Description</th><th>Digest</th><th>State</th><th>Created</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="configs-table"></tbody></table></div>
+      </section>
+    </section>
+
+    <section id="view-rollouts" class="view" aria-labelledby="rollouts-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Staged exposure</p><h2 id="rollouts-title">Rollouts</h2></div>
+        <button class="primary-button" type="button" data-open-dialog="rollout-dialog">New rollout</button>
+      </div>
+      <div class="toolbar"><label>State <select id="rollout-state-filter"><option value="">All states</option><option value="running">Running</option><option value="paused">Paused</option><option value="draft">Draft</option><option value="completed">Completed</option><option value="rolling_back">Rolling back</option><option value="rolled_back">Rolled back</option></select></label><span id="rollout-count" class="result-count">0 rollouts</span></div>
+      <section class="data-section full-width">
+        <div class="table-scroll"><table><thead><tr><th>Rollout</th><th>Selector</th><th>Waves</th><th>State</th><th>Updated</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="rollouts-table"></tbody></table></div>
+      </section>
+    </section>
+
+    <section id="view-drift" class="view" aria-labelledby="drift-title">
+      <div class="section-heading"><div><p class="eyebrow">Exceptions and evidence</p><h2 id="drift-title">Drift &amp; audit</h2></div></div>
+      <div class="drift-layout">
+        <section class="data-section">
+          <div class="table-heading"><h3>Configuration drift</h3><label class="toggle"><input id="include-grace" type="checkbox"><span>Include grace period</span></label></div>
+          <div class="table-scroll"><table><thead><tr><th>Device</th><th>Desired</th><th>Reported</th><th>Age</th><th>Condition</th></tr></thead><tbody id="drift-table"></tbody></table></div>
+        </section>
+        <section class="activity-section">
+          <div class="table-heading"><h3>Audit history</h3><label>Category <select id="audit-category"><option value="">All</option><option value="device">Device</option><option value="configuration">Configuration</option><option value="rollout">Rollout</option></select></label></div>
+          <ol id="audit-list" class="activity-list tall"></ol>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+  <dialog id="device-dialog">
+    <form id="device-form" class="dialog-form">
+      <div class="dialog-heading"><div><p class="eyebrow">Managed edge</p><h2>Register device</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Close dialog">&#215;</button></div>
+      <label>Device ID<input name="id" required maxlength="64" pattern="[a-z0-9][a-z0-9.-]*" placeholder="gateway-shanghai-01"></label>
+      <label>Display name<input name="name" required maxlength="120" placeholder="Shanghai gateway 01"></label>
+      <div class="form-grid"><label>Label key<input name="label_key" required value="site"></label><label>Label value<input name="label_value" required placeholder="shanghai"></label></div>
+      <p class="form-error" data-form-error></p>
+      <div class="dialog-actions"><button class="secondary-button" type="button" data-close-dialog>Cancel</button><button class="primary-button" type="submit">Register</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="report-dialog">
+    <form id="report-form" class="dialog-form">
+      <input name="device_id" type="hidden">
+      <div class="dialog-heading"><div><p class="eyebrow">Device observation</p><h2>Submit report</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Close dialog">&#215;</button></div>
+      <label>Sequence<input name="sequence" type="number" required min="1" step="1"></label>
+      <label>Reported revision<input name="reported_revision" placeholder="stable@1"></label>
+      <label>Health<select name="health"><option value="healthy">Healthy</option><option value="degraded">Degraded</option><option value="unhealthy">Unhealthy</option></select></label>
+      <label>Message<input name="message" maxlength="500" placeholder="Optional device note"></label>
+      <p class="form-error" data-form-error></p>
+      <div class="dialog-actions"><button class="secondary-button" type="button" data-close-dialog>Cancel</button><button class="primary-button" type="submit">Submit report</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="config-dialog" class="wide-dialog">
+    <form id="config-form" class="dialog-form wide">
+      <div class="dialog-heading"><div><p class="eyebrow">Immutable revision</p><h2>Create configuration draft</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Close dialog">&#215;</button></div>
+      <div class="form-grid"><label>Channel<input name="channel" required value="stable"></label><label>Description<input name="description" maxlength="300" placeholder="Regional gateway defaults"></label></div>
+      <label>JSON document<textarea name="document" required rows="10" spellcheck="false">{
+  "telemetry_interval_seconds": 30,
+  "log_level": "info"
+}</textarea></label>
+      <p class="form-error" data-form-error></p>
+      <div class="dialog-actions"><button class="secondary-button" type="button" data-close-dialog>Cancel</button><button class="primary-button" type="submit">Create draft</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="rollout-dialog" class="wide-dialog">
+    <form id="rollout-form" class="dialog-form wide">
+      <div class="dialog-heading"><div><p class="eyebrow">Staged exposure</p><h2>Create rollout</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Close dialog">&#215;</button></div>
+      <div class="form-grid"><label>Name<input name="name" required maxlength="120" placeholder="Shanghai stable rollout"></label><label>Published configuration<select name="configuration_id" id="rollout-config-select" required></select></label></div>
+      <div class="form-grid"><label>Selector label<input name="selector_key" required value="site"></label><label>Selector value<input name="selector_value" required placeholder="shanghai"></label></div>
+      <label>Wave percentages<input name="waves" required value="10,30,60" aria-describedby="wave-help"><small id="wave-help">Comma-separated values totaling 100</small></label>
+      <fieldset><legend>Health policy</legend><div class="form-grid three"><label>Healthy %<input name="healthy_percent" type="number" min="0" max="100" value="90"></label><label>Report %<input name="report_percent" type="number" min="1" max="100" value="80"></label><label>Observation<input name="observation" value="30s"></label><label>Wave timeout<input name="timeout" value="10m"></label><label>Drift grace<input name="grace" value="2m"></label></div></fieldset>
+      <p class="form-error" data-form-error></p>
+      <div class="dialog-actions"><button class="secondary-button" type="button" data-close-dialog>Cancel</button><button class="primary-button" type="submit">Create rollout</button></div>
+    </form>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
