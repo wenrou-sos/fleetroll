@@ -78,6 +78,13 @@ func CanonicalDocument(document json.RawMessage, maxBytes int) (json.RawMessage,
 		})
 	}
 	decoder := json.NewDecoder(bytes.NewReader(document))
+	// UseNumber preserves the original textual form of JSON numbers so that
+	// integers larger than 2^53 (the limit of float64 precision) survive the
+	// decode/re-encode round trip. Without this, every JSON number becomes a
+	// float64, and adjacent large integers such as 9007199254740992 and
+	// 9007199254740993 collapse to the same value, corrupting the stored
+	// configuration document and its digest.
+	decoder.UseNumber()
 	var value map[string]any
 	if err := decoder.Decode(&value); err != nil {
 		return nil, "", Validation("invalid_document", "configuration document is invalid JSON", map[string]string{
